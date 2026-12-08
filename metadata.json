@@ -1,0 +1,6 @@
+{
+  "name": "CampusCare AI",
+  "description": "Anonymous smart campus problem reporting, AI triage, and transparent resolution platform for Nutan College of Engineering (NMIET), Talegaon.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,693 @@
+{
+  "entities": {
+    "Report": {
+      "title": "Report",
+      "description": "A non-sensitive anonymous campus problem report, maintenance issue, or suggestion.",
+      "type": "object",
+      "properties": {
+        "trackingId": {
+          "type": "string",
+          "maxLength": 32,
+          "minLength": 8,
+          "pattern": "^CC-[0-9]{4}-[A-Z0-9]{4,8}$",
+          "description": "Unique anonymous report tracking identifier."
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 140,
+          "minLength": 4
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 3000,
+          "minLength": 10
+        },
+        "reporterRole": {
+          "type": "string",
+          "enum": ["student", "teacher", "staff"]
+        },
+        "reportType": {
+          "type": "string",
+          "enum": ["complaint", "maintenance", "suggestion"]
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Infrastructure",
+            "Water and Hygiene",
+            "Academic Issues",
+            "Teacher and Faculty Feedback",
+            "Student Welfare",
+            "Staff Concerns",
+            "Other Categories"
+          ]
+        },
+        "subCategory": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "locationBuilding": {
+          "type": "string",
+          "maxLength": 80,
+          "minLength": 2
+        },
+        "classroomNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "academicYear": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "division": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "attachmentDataUrl": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "attachmentName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Submitted", "Under Review", "Assigned", "In Progress", "Resolved", "Closed"]
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Critical"]
+        },
+        "assignedDepartment": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "resolutionNotes": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "mergedIntoId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "aiCategory": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "aiSummary": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "aiPriorityReason": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "aiSuggestedDepartment": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "aiDuplicateHint": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "aiModerationFlag": {
+          "type": "boolean"
+        },
+        "aiModerationReason": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "isSensitive": {
+          "type": "boolean"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["campus_public"]
+        },
+        "isDemo": {
+          "type": "boolean"
+        },
+        "upvotes": {
+          "type": "integer"
+        },
+        "followUpPinHash": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "trackingId",
+        "title",
+        "description",
+        "reporterRole",
+        "reportType",
+        "category",
+        "subCategory",
+        "locationBuilding",
+        "classroomNumber",
+        "department",
+        "academicYear",
+        "division",
+        "attachmentDataUrl",
+        "attachmentName",
+        "status",
+        "priority",
+        "assignedDepartment",
+        "resolutionNotes",
+        "mergedIntoId",
+        "aiCategory",
+        "aiSummary",
+        "aiPriorityReason",
+        "aiSuggestedDepartment",
+        "aiDuplicateHint",
+        "aiModerationFlag",
+        "aiModerationReason",
+        "isSensitive",
+        "visibility",
+        "isDemo",
+        "upvotes",
+        "followUpPinHash",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SensitiveReport": {
+      "title": "SensitiveReport",
+      "description": "Confidential report restricted strictly to authorized impartial administrators.",
+      "type": "object",
+      "properties": {
+        "trackingId": {
+          "type": "string",
+          "maxLength": 32,
+          "minLength": 8,
+          "pattern": "^CC-[0-9]{4}-[A-Z0-9]{4,8}$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 140,
+          "minLength": 4
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 3000,
+          "minLength": 10
+        },
+        "reporterRole": {
+          "type": "string",
+          "enum": ["student", "teacher", "staff"]
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Infrastructure",
+            "Water and Hygiene",
+            "Academic Issues",
+            "Teacher and Faculty Feedback",
+            "Student Welfare",
+            "Staff Concerns",
+            "Other Categories"
+          ]
+        },
+        "subCategory": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "locationBuilding": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "classroomNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "academicYear": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "division": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "attachmentDataUrl": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "attachmentName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Submitted", "Under Review", "Assigned", "In Progress", "Resolved", "Closed"]
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Critical"]
+        },
+        "assignedDepartment": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "assignedReviewerEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "resolutionNotes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "aiCategory": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "aiSummary": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "aiPriorityReason": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "aiSuggestedDepartment": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "aiModerationFlag": {
+          "type": "boolean"
+        },
+        "aiModerationReason": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "isSensitive": {
+          "type": "boolean"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["restricted_admin"]
+        },
+        "isDemo": {
+          "type": "boolean"
+        },
+        "followUpPinHash": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "trackingId",
+        "title",
+        "description",
+        "reporterRole",
+        "category",
+        "subCategory",
+        "locationBuilding",
+        "classroomNumber",
+        "department",
+        "academicYear",
+        "division",
+        "attachmentDataUrl",
+        "attachmentName",
+        "status",
+        "priority",
+        "assignedDepartment",
+        "assignedReviewerEmail",
+        "resolutionNotes",
+        "aiCategory",
+        "aiSummary",
+        "aiPriorityReason",
+        "aiSuggestedDepartment",
+        "aiModerationFlag",
+        "aiModerationReason",
+        "isSensitive",
+        "visibility",
+        "isDemo",
+        "followUpPinHash",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TrackingReceipt": {
+      "title": "TrackingReceipt",
+      "description": "Minimal non-identifying status record keyed by trackingId for anonymous status lookup.",
+      "type": "object",
+      "properties": {
+        "trackingId": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^CC-[0-9]{4}-[A-Z0-9]{4,8}$"
+        },
+        "reportId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "collectionType": {
+          "type": "string",
+          "enum": ["standard", "sensitive"]
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Submitted", "Under Review", "Assigned", "In Progress", "Resolved", "Closed"]
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Critical"]
+        },
+        "assignedDepartment": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "publicStatusNote": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "followUpPinHash": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "isDemo": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "trackingId",
+        "reportId",
+        "collectionType",
+        "category",
+        "status",
+        "priority",
+        "assignedDepartment",
+        "publicStatusNote",
+        "followUpPinHash",
+        "isDemo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FollowUpMessage": {
+      "title": "FollowUpMessage",
+      "description": "Private anonymous follow-up message attached to a tracking receipt.",
+      "type": "object",
+      "properties": {
+        "senderType": {
+          "type": "string",
+          "enum": ["reporter", "admin"]
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 1000,
+          "minLength": 2
+        },
+        "pinHash": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["senderType", "message", "pinHash", "createdAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Official campus announcement or resolved issue update.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 140,
+          "minLength": 4
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 2000,
+          "minLength": 10
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["campus_public"]
+        },
+        "isPinned": {
+          "type": "boolean"
+        },
+        "isDemo": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "body",
+        "category",
+        "department",
+        "visibility",
+        "isPinned",
+        "isDemo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized college administrator or sensitive report reviewer.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["super_admin", "sensitive_reviewer", "department_admin"]
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "canViewSensitive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "displayName", "role", "department", "canViewSensitive", "createdAt"]
+    },
+    "AiInsight": {
+      "title": "AiInsight",
+      "description": "Gemini-generated weekly campus summary and recurring issue analysis.",
+      "type": "object",
+      "properties": {
+        "periodLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "executiveSummary": {
+          "type": "string",
+          "maxLength": 2500
+        },
+        "recurringClusters": {
+          "type": "array",
+          "maxLength": 10
+        },
+        "recommendedActions": {
+          "type": "array",
+          "maxLength": 10
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["periodLabel", "executiveSummary", "recurringClusters", "recommendedActions", "createdAt"]
+    },
+    "DemoMeta": {
+      "title": "DemoMeta",
+      "description": "Sentinel document preventing duplicate demo data seeding.",
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean"
+        },
+        "seededAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["seeded", "seededAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated NMIET campus member profile (strictly owner-readable).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "prn": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9\\-]{6,18}$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "teacher", "staff"]
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "prn", "role", "department", "createdAt", "updatedAt"]
+    },
+    "UserSubmissionRef": {
+      "title": "UserSubmissionRef",
+      "description": "Private index of a signed-in user's own submitted and completed reports.",
+      "type": "object",
+      "properties": {
+        "trackingId": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^CC-[0-9]{4}-[A-Z0-9]{4,8}$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "isSensitive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["trackingId", "title", "category", "isSensitive", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private campus member account profiles keyed by Firebase Auth UID."
+    },
+    "/users/{uid}/my_submissions/{trackingId}": {
+      "schema": { "$ref": "#/entities/UserSubmissionRef" },
+      "description": "Private list of a user's own report tracking references."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/Report" },
+      "description": "Publicly visible non-sensitive campus reports (no PII)."
+    },
+    "/sensitive_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/SensitiveReport" },
+      "description": "Restricted confidential complaints accessible only to authorized sensitive reviewers."
+    },
+    "/tracking_receipts/{trackingId}": {
+      "schema": { "$ref": "#/entities/TrackingReceipt" },
+      "description": "Single-lookup anonymous tracking status receipt keyed by trackingId."
+    },
+    "/tracking_receipts/{trackingId}/followups/{msgId}": {
+      "schema": { "$ref": "#/entities/FollowUpMessage" },
+      "description": "Anonymous follow-up messages authenticated by private follow-up PIN hash."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Campus announcements and resolved problem notices."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized college administrator profiles keyed by Firebase Auth UID."
+    },
+    "/authorized_emails/{emailKey}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Allowlisted staff/admin emails for pre-authorized role assignment."
+    },
+    "/ai_insights/{insightId}": {
+      "schema": { "$ref": "#/entities/AiInsight" },
+      "description": "Admin-only Gemini weekly campus summaries and recurring pattern analyses."
+    },
+    "/demo_meta/{docId}": {
+      "schema": { "$ref": "#/entities/DemoMeta" },
+      "description": "Sentinel flag for guarded one-time demo seeding."
+    }
+  }
+}

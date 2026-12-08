@@ -1,0 +1,487 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isPrimaryAdminUid() {
+      return isSignedIn() &&
+        request.auth.uid == 'ZfBA4KXHtVbq7xd7o1jsmlb6bFN2' &&
+        request.auth.token.email == 'yashkasture2911@gmail.com';
+    }
+
+    function isSuperAdmin() {
+      return isPrimaryAdminUid() || (isVerifiedUser() && (
+        request.auth.token.email == 'yashkasture2911@gmail.com' ||
+        (exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'super_admin')
+      ));
+    }
+
+    function isAdmin() {
+      return isPrimaryAdminUid() || (isVerifiedUser() && (
+        request.auth.token.email == 'yashkasture2911@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        exists(/databases/$(database)/documents/authorized_emails/$(request.auth.token.email))
+      ));
+    }
+
+    function isSensitiveReviewer() {
+      return isPrimaryAdminUid() || (isVerifiedUser() && (
+        request.auth.token.email == 'yashkasture2911@gmail.com' ||
+        (exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.canViewSensitive == true) ||
+        (exists(/databases/$(database)/documents/authorized_emails/$(request.auth.token.email)) &&
+          get(/databases/$(database)/documents/authorized_emails/$(request.auth.token.email)).data.canViewSensitive == true)
+      ));
+    }
+
+    function isValidRole(role) {
+      return role in ['student', 'teacher', 'staff'];
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'Infrastructure',
+        'Water and Hygiene',
+        'Academic Issues',
+        'Teacher and Faculty Feedback',
+        'Student Welfare',
+        'Staff Concerns',
+        'Other Categories'
+      ];
+    }
+
+    function isValidStatus(status) {
+      return status in ['Submitted', 'Under Review', 'Assigned', 'In Progress', 'Resolved', 'Closed'];
+    }
+
+    function isValidPriority(priority) {
+      return priority in ['Low', 'Medium', 'High', 'Critical'];
+    }
+
+    function isValidTrackingId(tid) {
+      return tid is string && tid.size() >= 8 && tid.size() <= 32 && tid.matches('^CC-[0-9]{4}-[A-Z0-9]{4,8}$');
+    }
+
+    // --- Validation Blueprints ---
+    function isValidReport(data) {
+      return data.keys().hasAll([
+          'trackingId', 'title', 'description', 'reporterRole', 'reportType',
+          'category', 'subCategory', 'locationBuilding', 'classroomNumber',
+          'department', 'academicYear', 'division', 'attachmentDataUrl',
+          'attachmentName', 'status', 'priority', 'assignedDepartment',
+          'resolutionNotes', 'mergedIntoId', 'aiCategory', 'aiSummary',
+          'aiPriorityReason', 'aiSuggestedDepartment', 'aiDuplicateHint',
+          'aiModerationFlag', 'aiModerationReason', 'isSensitive', 'visibility',
+          'isDemo', 'upvotes', 'followUpPinHash', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'trackingId', 'title', 'description', 'reporterRole', 'reportType',
+          'category', 'subCategory', 'locationBuilding', 'classroomNumber',
+          'department', 'academicYear', 'division', 'attachmentDataUrl',
+          'attachmentName', 'status', 'priority', 'assignedDepartment',
+          'resolutionNotes', 'mergedIntoId', 'aiCategory', 'aiSummary',
+          'aiPriorityReason', 'aiSuggestedDepartment', 'aiDuplicateHint',
+          'aiModerationFlag', 'aiModerationReason', 'isSensitive', 'visibility',
+          'isDemo', 'upvotes', 'followUpPinHash', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidTrackingId(data.trackingId) &&
+        data.title is string && data.title.size() >= 4 && data.title.size() <= 140 &&
+        data.description is string && data.description.size() >= 10 && data.description.size() <= 3000 &&
+        isValidRole(data.reporterRole) &&
+        data.reportType in ['complaint', 'maintenance', 'suggestion'] &&
+        isValidCategory(data.category) &&
+        data.subCategory is string && data.subCategory.size() <= 80 &&
+        data.locationBuilding is string && data.locationBuilding.size() >= 2 && data.locationBuilding.size() <= 80 &&
+        data.classroomNumber is string && data.classroomNumber.size() <= 40 &&
+        data.department is string && data.department.size() <= 80 &&
+        data.academicYear is string && data.academicYear.size() <= 30 &&
+        data.division is string && data.division.size() <= 20 &&
+        data.attachmentDataUrl is string && data.attachmentDataUrl.size() <= 100000 &&
+        data.attachmentName is string && data.attachmentName.size() <= 120 &&
+        isValidStatus(data.status) &&
+        isValidPriority(data.priority) &&
+        data.assignedDepartment is string && data.assignedDepartment.size() <= 80 &&
+        data.resolutionNotes is string && data.resolutionNotes.size() <= 1500 &&
+        data.mergedIntoId is string && data.mergedIntoId.size() <= 64 &&
+        data.aiCategory is string && data.aiCategory.size() <= 80 &&
+        data.aiSummary is string && data.aiSummary.size() <= 400 &&
+        data.aiPriorityReason is string && data.aiPriorityReason.size() <= 400 &&
+        data.aiSuggestedDepartment is string && data.aiSuggestedDepartment.size() <= 80 &&
+        data.aiDuplicateHint is string && data.aiDuplicateHint.size() <= 300 &&
+        data.aiModerationFlag is bool &&
+        data.aiModerationReason is string && data.aiModerationReason.size() <= 250 &&
+        data.isSensitive == false &&
+        data.visibility == 'campus_public' &&
+        data.isDemo is bool &&
+        data.upvotes is int && data.upvotes >= 0 && data.upvotes <= 100000 &&
+        data.followUpPinHash is string && data.followUpPinHash.size() >= 8 && data.followUpPinHash.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSensitiveReport(data) {
+      return data.keys().hasAll([
+          'trackingId', 'title', 'description', 'reporterRole', 'category',
+          'subCategory', 'locationBuilding', 'classroomNumber', 'department',
+          'academicYear', 'division', 'attachmentDataUrl', 'attachmentName',
+          'status', 'priority', 'assignedDepartment', 'assignedReviewerEmail',
+          'resolutionNotes', 'aiCategory', 'aiSummary', 'aiPriorityReason',
+          'aiSuggestedDepartment', 'aiModerationFlag', 'aiModerationReason',
+          'isSensitive', 'visibility', 'isDemo', 'followUpPinHash',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'trackingId', 'title', 'description', 'reporterRole', 'category',
+          'subCategory', 'locationBuilding', 'classroomNumber', 'department',
+          'academicYear', 'division', 'attachmentDataUrl', 'attachmentName',
+          'status', 'priority', 'assignedDepartment', 'assignedReviewerEmail',
+          'resolutionNotes', 'aiCategory', 'aiSummary', 'aiPriorityReason',
+          'aiSuggestedDepartment', 'aiModerationFlag', 'aiModerationReason',
+          'isSensitive', 'visibility', 'isDemo', 'followUpPinHash',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidTrackingId(data.trackingId) &&
+        data.title is string && data.title.size() >= 4 && data.title.size() <= 140 &&
+        data.description is string && data.description.size() >= 10 && data.description.size() <= 3000 &&
+        isValidRole(data.reporterRole) &&
+        isValidCategory(data.category) &&
+        data.subCategory is string && data.subCategory.size() <= 80 &&
+        data.locationBuilding is string && data.locationBuilding.size() <= 80 &&
+        data.classroomNumber is string && data.classroomNumber.size() <= 40 &&
+        data.department is string && data.department.size() <= 80 &&
+        data.academicYear is string && data.academicYear.size() <= 30 &&
+        data.division is string && data.division.size() <= 20 &&
+        data.attachmentDataUrl is string && data.attachmentDataUrl.size() <= 100000 &&
+        data.attachmentName is string && data.attachmentName.size() <= 120 &&
+        isValidStatus(data.status) &&
+        isValidPriority(data.priority) &&
+        data.assignedDepartment is string && data.assignedDepartment.size() <= 80 &&
+        data.assignedReviewerEmail is string && data.assignedReviewerEmail.size() <= 120 &&
+        data.resolutionNotes is string && data.resolutionNotes.size() <= 2000 &&
+        data.aiCategory is string && data.aiCategory.size() <= 80 &&
+        data.aiSummary is string && data.aiSummary.size() <= 400 &&
+        data.aiPriorityReason is string && data.aiPriorityReason.size() <= 400 &&
+        data.aiSuggestedDepartment is string && data.aiSuggestedDepartment.size() <= 80 &&
+        data.aiModerationFlag is bool &&
+        data.aiModerationReason is string && data.aiModerationReason.size() <= 250 &&
+        data.isSensitive == true &&
+        data.visibility == 'restricted_admin' &&
+        data.isDemo is bool &&
+        data.followUpPinHash is string && data.followUpPinHash.size() >= 8 && data.followUpPinHash.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTrackingReceipt(data) {
+      return data.keys().hasAll([
+          'trackingId', 'reportId', 'collectionType', 'category', 'status',
+          'priority', 'assignedDepartment', 'publicStatusNote', 'followUpPinHash',
+          'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'trackingId', 'reportId', 'collectionType', 'category', 'status',
+          'priority', 'assignedDepartment', 'publicStatusNote', 'followUpPinHash',
+          'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidTrackingId(data.trackingId) &&
+        isValidId(data.reportId) &&
+        data.collectionType in ['standard', 'sensitive'] &&
+        isValidCategory(data.category) &&
+        isValidStatus(data.status) &&
+        isValidPriority(data.priority) &&
+        data.assignedDepartment is string && data.assignedDepartment.size() <= 80 &&
+        data.publicStatusNote is string && data.publicStatusNote.size() <= 1000 &&
+        data.followUpPinHash is string && data.followUpPinHash.size() >= 8 && data.followUpPinHash.size() <= 128 &&
+        data.isDemo is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFollowUpMessage(data) {
+      return data.keys().hasAll(['senderType', 'message', 'pinHash', 'createdAt']) &&
+        data.keys().hasOnly(['senderType', 'message', 'pinHash', 'createdAt']) &&
+        data.senderType in ['reporter', 'admin'] &&
+        data.message is string && data.message.size() >= 2 && data.message.size() <= 1000 &&
+        data.pinHash is string && data.pinHash.size() >= 8 && data.pinHash.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll([
+          'title', 'body', 'category', 'department', 'visibility', 'isPinned', 'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'body', 'category', 'department', 'visibility', 'isPinned', 'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 4 && data.title.size() <= 140 &&
+        data.body is string && data.body.size() >= 10 && data.body.size() <= 2000 &&
+        data.category is string && data.category.size() <= 60 &&
+        data.department is string && data.department.size() <= 80 &&
+        data.visibility == 'campus_public' &&
+        data.isPinned is bool &&
+        data.isDemo is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'department', 'canViewSensitive', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'displayName', 'role', 'department', 'canViewSensitive', 'createdAt']) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100 &&
+        data.role in ['super_admin', 'sensitive_reviewer', 'department_admin'] &&
+        data.department is string && data.department.size() <= 80 &&
+        data.canViewSensitive is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAiInsight(data) {
+      return data.keys().hasAll(['periodLabel', 'executiveSummary', 'recurringClusters', 'recommendedActions', 'createdAt']) &&
+        data.keys().hasOnly(['periodLabel', 'executiveSummary', 'recurringClusters', 'recommendedActions', 'createdAt']) &&
+        data.periodLabel is string && data.periodLabel.size() >= 3 && data.periodLabel.size() <= 60 &&
+        data.executiveSummary is string && data.executiveSummary.size() >= 10 && data.executiveSummary.size() <= 2500 &&
+        data.recurringClusters is list && data.recurringClusters.size() <= 10 &&
+        (data.recurringClusters.size() == 0 || data.recurringClusters[0] is string) &&
+        data.recommendedActions is list && data.recommendedActions.size() <= 10 &&
+        (data.recommendedActions.size() == 0 || data.recommendedActions[0] is string) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'prn', 'role', 'department', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'prn', 'role', 'department', 'createdAt', 'updatedAt']) &&
+        data.uid == uid &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100 &&
+        data.prn is string && data.prn.size() >= 6 && data.prn.size() <= 24 && data.prn.matches('^[A-Z0-9\\-]+$') &&
+        isValidRole(data.role) &&
+        data.department is string && data.department.size() <= 80 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserSubmissionRef(data) {
+      return data.keys().hasAll(['trackingId', 'title', 'category', 'isSensitive', 'createdAt']) &&
+        data.keys().hasOnly(['trackingId', 'title', 'category', 'isSensitive', 'createdAt']) &&
+        isValidTrackingId(data.trackingId) &&
+        data.title is string && data.title.size() >= 4 && data.title.size() <= 140 &&
+        isValidCategory(data.category) &&
+        data.isSensitive is bool &&
+        data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 0. Private Campus User Profiles & Personal Submission Index
+    match /users/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) &&
+        isSignedIn() &&
+        request.auth.uid == uid &&
+        isValidUserProfile(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(uid) &&
+        isSignedIn() &&
+        request.auth.uid == uid &&
+        isValidUserProfile(incoming(), uid) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'prn', 'role', 'department', 'updatedAt']);
+      allow delete: if isValidId(uid) && isSuperAdmin();
+
+      match /my_submissions/{trackingId} {
+        allow get: if isValidId(uid) && isValidTrackingId(trackingId) && isSignedIn() && request.auth.uid == uid;
+        allow list: if isValidId(uid) && isSignedIn() && request.auth.uid == uid;
+        allow create: if isValidId(uid) &&
+          isValidTrackingId(trackingId) &&
+          isSignedIn() &&
+          request.auth.uid == uid &&
+          isValidUserSubmissionRef(incoming()) &&
+          incoming().trackingId == trackingId &&
+          incoming().createdAt == request.time;
+        allow update, delete: if isValidId(uid) && isValidTrackingId(trackingId) && isSuperAdmin();
+      }
+    }
+
+    // 1. Standard Non-Sensitive Reports
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(reportId) &&
+        isSignedIn() &&
+        isValidReport(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          (incoming().status == 'Submitted' && incoming().isDemo == false && incoming().upvotes == 0 && incoming().resolutionNotes == '' && incoming().mergedIntoId == '') ||
+          isAdmin()
+        );
+      allow update: if isValidId(reportId) &&
+        isSignedIn() &&
+        isValidReport(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().trackingId == existing().trackingId &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().status != 'Closed' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['upvotes', 'updatedAt']) &&
+            incoming().upvotes == existing().upvotes + 1
+          )
+        );
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    // 2. Sensitive Reports (Strictly Restricted to Explicitly Authorized Reviewers)
+    match /sensitive_reports/{reportId} {
+      allow get: if isValidId(reportId) && isSensitiveReviewer();
+      allow list: if isSensitiveReviewer();
+      allow create: if isValidId(reportId) &&
+        isSignedIn() &&
+        isValidSensitiveReport(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          (incoming().status == 'Submitted' && incoming().isDemo == false && incoming().resolutionNotes == '' && incoming().assignedReviewerEmail == '') ||
+          isSensitiveReviewer()
+        );
+      allow update: if isValidId(reportId) &&
+        isValidSensitiveReport(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().trackingId == existing().trackingId &&
+        incoming().updatedAt == request.time &&
+        isSensitiveReviewer();
+      allow delete: if isValidId(reportId) && isSuperAdmin();
+    }
+
+    // 3. Anonymous Tracking Receipts (Single get only, no list scraping)
+    match /tracking_receipts/{trackingId} {
+      allow get: if isValidTrackingId(trackingId) && isSignedIn();
+      allow list: if false;
+      allow create: if isValidTrackingId(trackingId) &&
+        isSignedIn() &&
+        isValidTrackingReceipt(incoming()) &&
+        incoming().trackingId == trackingId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          (incoming().status == 'Submitted' && incoming().isDemo == false) ||
+          isAdmin()
+        );
+      allow update: if isValidTrackingId(trackingId) &&
+        isValidTrackingReceipt(incoming()) &&
+        incoming().trackingId == existing().trackingId &&
+        incoming().reportId == existing().reportId &&
+        incoming().collectionType == existing().collectionType &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow delete: if isValidTrackingId(trackingId) && isAdmin();
+
+      // Anonymous Follow-up Messages
+      match /followups/{msgId} {
+        allow get: if isValidId(msgId) && isSignedIn() && (
+          isAdmin() ||
+          get(/databases/$(database)/documents/tracking_receipts/$(trackingId)).data.collectionType == 'standard'
+        );
+        allow list: if isSignedIn() && (
+          isAdmin() ||
+          get(/databases/$(database)/documents/tracking_receipts/$(trackingId)).data.collectionType == 'standard'
+        );
+        allow create: if isValidId(msgId) &&
+          isSignedIn() &&
+          isValidFollowUpMessage(incoming()) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/tracking_receipts/$(trackingId)) &&
+          (
+            (incoming().senderType == 'reporter' &&
+              incoming().pinHash == get(/databases/$(database)/documents/tracking_receipts/$(trackingId)).data.followUpPinHash) ||
+            (incoming().senderType == 'admin' && isAdmin())
+          );
+        allow update, delete: if isValidId(msgId) && isAdmin();
+      }
+    }
+
+    // 4. Campus Announcements
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(announcementId) &&
+        isValidAnnouncement(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isValidId(announcementId) &&
+        isValidAnnouncement(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow delete: if isValidId(announcementId) && isAdmin();
+    }
+
+    // 5. Admins & Authorized Emails
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && ((isVerifiedUser() && request.auth.uid == uid) || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create, update: if isValidId(uid) && isValidAdminUser(incoming()) && isSuperAdmin();
+      allow delete: if isValidId(uid) && isSuperAdmin();
+    }
+
+    match /authorized_emails/{emailKey} {
+      allow get: if (isVerifiedUser() && request.auth.token.email == emailKey) || isSuperAdmin();
+      allow list: if isSuperAdmin();
+      allow create, update: if isValidAdminUser(incoming()) && isSuperAdmin();
+      allow delete: if isSuperAdmin();
+    }
+
+    // 6. AI Weekly Insights (Admin-Only)
+    match /ai_insights/{insightId} {
+      allow get: if isValidId(insightId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(insightId) && isValidAiInsight(incoming()) && incoming().createdAt == request.time && isAdmin();
+      allow delete: if isValidId(insightId) && isAdmin();
+    }
+
+    // 7. Demo Seeding Sentinel
+    match /demo_meta/{docId} {
+      allow get: if isValidId(docId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(docId) &&
+        incoming().keys().hasAll(['seeded', 'seededAt']) &&
+        incoming().keys().hasOnly(['seeded', 'seededAt']) &&
+        incoming().seeded is bool &&
+        incoming().seededAt is timestamp &&
+        incoming().seededAt == request.time &&
+        isAdmin();
+      allow delete: if isValidId(docId) && isSuperAdmin();
+    }
+  }
+}
